@@ -75,7 +75,7 @@
           <span class="nav-icon">AS</span> Abrir Solicitação
         </a>
         <a class="nav-item {% if section == 'planejamento' %}active{% endif %}" href="{% url 'horas:planejamento' %}">
-          <span class="nav-icon">PL</span> Planejamento
+          <span class="nav-icon">IS</span> Incluir SubTarefas
         </a>
         {% if can_view_painel %}
         <a class="nav-item {% if section == 'painel' %}active{% endif %}{% if novas_solicitacoes_count %} has-pending{% endif %}" href="{% url 'horas:painel' %}">

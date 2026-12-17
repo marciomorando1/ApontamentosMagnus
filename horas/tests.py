@@ -1878,7 +1878,7 @@ class AuthenticationFlowTests(TestCase):
             data={'username': 'sem-troca', 'password': 'SenhaForte123!'},
         )
 
-        self.assertRedirects(response, reverse('horas:timer'), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse('horas:inicio'), fetch_redirect_response=False)
 
     def test_usuario_com_troca_obrigatoria_redireciona_apos_login(self):
         user = User.objects.create_user(username='com-troca', password='SenhaForte123!')
@@ -1939,7 +1939,7 @@ class AuthenticationFlowTests(TestCase):
 
         user.refresh_from_db()
         user.profile.refresh_from_db()
-        self.assertRedirects(response, reverse('horas:timer'), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse('horas:inicio'), fetch_redirect_response=False)
         self.assertFalse(user.profile.must_change_password)
         self.assertTrue(user.check_password('NovaSenhaForte123!'))
         self.assertFalse(self.client.login(username='troca-valida', password='SenhaForte123!'))
@@ -5084,3 +5084,49 @@ class AgendaViewTests(TestCase):
         response_user = self.client.get(reverse('horas:agenda_nova'))
         self.assertNotContains(response_user, '<label for="id_user">Usuário</label>', html=False)
 
+
+class InicioAvisosTests(AuthenticatedTestCase):
+    @patch('horas.views.timezone.now', return_value=datetime(2026, 12, 10, 12))
+    def test_avisos_excluem_folgas_finais_de_semana_e_registros_proprios(self, hoje):
+        orcamento = Orcamento.objects.create(codigo='INICIO', nome='Inicio', horas=1000)
+        self.criar_registro(orcamento=orcamento, data=date(2026, 12, 1))
+        self.criar_registro(orcamento=orcamento, user=self.other_user, data=date(2026, 12, 2))
+        for usuario, todos, inicio, fim, descricao in [
+            (self.user, False, date(2026, 11, 30), date(2026, 12, 3), 'Folga pessoal'),
+            (None, True, date(2026, 12, 4), date(2026, 12, 4), 'Feriado geral'),
+            (self.other_user, False, date(2026, 12, 7), date(2026, 12, 7), 'Folga privada'),
+            (self.user, False, date(2026, 12, 25), date(2026, 12, 25), 'Natal'),
+        ]:
+            FolgaFeriado.objects.create(user=usuario, abrangencia_todos=todos,
+                criado_por=self.user, data_inicio=inicio, data_fim=fim, descricao=descricao)
+        response = self.client.get(reverse('horas:inicio'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['dias_sem_apontamento'],
+                         [date(2026, 12, dia) for dia in (7, 8, 9)])
+        self.assertContains(response, 'Folga pessoal')
+        self.assertContains(response, 'Feriado geral')
+        self.assertContains(response, 'Natal')
+        self.assertNotContains(response, 'Folga privada')
+
+    @patch('horas.views.timezone.now', return_value=datetime(2026, 12, 1, 12))
+    def test_primeiro_dia_sem_pendencias_e_menu_primeiro(self, hoje):
+        self.user.profile.is_terceiro = True
+        self.user.profile.save(update_fields=['is_terceiro'])
+        response = self.client.get(reverse('horas:inicio'))
+        self.assertContains(response, 'Seus apontamentos estão em dia!')
+        html = response.content.decode()
+        nav = html[html.index('<nav>'):]
+        self.assertLess(nav.index(reverse('horas:inicio')), nav.index(reverse('horas:timer')))
+
+    def test_login_sempre_abre_inicio_mesmo_com_next(self):
+        self.client.logout()
+        response = self.client.post(reverse('login') + '?next=/timer/',
+            {'username': 'tester', 'password': 'senha-segura'})
+        self.assertRedirects(response, reverse('horas:inicio'))
+
+    def test_inicio_exige_login_e_raiz_redireciona(self):
+        self.assertRedirects(self.client.get(reverse('horas:dashboard')), reverse('horas:inicio'))
+        self.client.logout()
+        response = self.client.get(reverse('horas:inicio'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response.url)

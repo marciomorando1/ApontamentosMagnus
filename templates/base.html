@@ -15,7 +15,7 @@
     })();
   </script>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=registro-erp-processing-1">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=inicio-avisos-1">
   <style>
     .erp-return-dialog-backdrop {
       position: fixed !important;
@@ -71,6 +71,9 @@
         <span class="theme-toggle-icon" data-theme-toggle-icon>CL</span>
       </button>
       <nav>
+        <a class="nav-item {% if section == 'inicio' %}active{% endif %}" href="{% url 'horas:inicio' %}">
+          <span class="nav-icon">⌂</span> Início e Avisos
+        </a>
         <a class="nav-item {% if section == 'abrir_solicitacao' %}active{% endif %}" href="{% url 'horas:abrir_solicitacao' %}">
           <span class="nav-icon">AS</span> Abrir Solicitação
         </a>

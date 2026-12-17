@@ -152,7 +152,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'horas:timer'
+LOGIN_REDIRECT_URL = 'horas:inicio'
 LOGOUT_REDIRECT_URL = 'login'
 
 # Default primary key field type

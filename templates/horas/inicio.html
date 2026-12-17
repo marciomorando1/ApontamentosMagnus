@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Início e Avisos | Apontamento de Horas{% endblock %}
+
+{% block content %}
+<style>
+  .inicio-avisos { display: grid; gap: 22px; margin-top: 24px; max-width: 1280px; }
+  .inicio-avisos .inicio-card { padding: 26px 28px; border: 1px solid var(--border, #d9e0e7); border-left: 5px solid var(--accent, #008f7c); border-radius: 14px; background: var(--surface, #fff); color: var(--text, #17212b); box-shadow: 0 5px 18px rgba(0,0,0,.06); line-height: 1.6; overflow-wrap: anywhere; }
+  .inicio-avisos .inicio-boas-vindas { display: flex; align-items: center; justify-content: space-between; gap: 24px; background: linear-gradient(110deg, var(--accent-soft, #e4f3f0), var(--surface, #fff)); }
+  .inicio-avisos h1 { font-size: clamp(24px, 3vw, 32px); margin: 4px 0 8px; line-height: 1.3; }
+  .inicio-avisos h2 { font-size: 19px; margin: 0 0 8px; line-height: 1.4; }
+  .inicio-avisos p { margin: 0; }
+  .inicio-avisos .inicio-data { color: var(--muted, #66717d); text-transform: uppercase; font-size: 12px; letter-spacing: .07em; margin-bottom: 10px; }
+  .inicio-avisos .inicio-folgas { border-left-color: #9670d5; background: linear-gradient(110deg, rgba(150,112,213,.10), var(--surface, #fff)); }
+  .inicio-avisos .inicio-folgas ul { display: grid; gap: 10px; padding-left: 20px; margin-top: 16px; }
+  .inicio-avisos .inicio-pendencias { border-left-color: var(--danger, #d94841); background: linear-gradient(110deg, var(--danger-soft, #fceeed), var(--surface, #fff)); }
+  .inicio-avisos .inicio-etiqueta { display: block; color: var(--muted, #66717d); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+  .inicio-avisos .inicio-datas { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 20px 0; }
+  .inicio-avisos .inicio-datas span { display: inline-block; padding: 7px 14px; min-width: 70px; text-align: center; border: 1px solid var(--border2, #c6d0da); border-radius: 8px; font-family: var(--mono, monospace); font-size: 14px; font-weight: 500; background: var(--surface, #fff); }
+  .inicio-avisos .inicio-nota { color: var(--muted, #66717d); font-size: 12px; margin-bottom: 20px; }
+  .inicio-avisos .btn { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border: 1px solid var(--border2, #c6d0da); border-radius: 8px; text-decoration: none; white-space: nowrap; }
+  @media (max-width: 600px) { .inicio-avisos .inicio-boas-vindas { align-items: flex-start; flex-direction: column; } .inicio-avisos .inicio-card { padding: 20px; } }
+</style>
+<div class="page-title">Início e Avisos</div>
+<div class="inicio-avisos">
+  <section class="inicio-card inicio-boas-vindas">
+    <div>
+      <p class="inicio-data">{{ hoje|date:"l, d \d\e F \d\e Y" }}</p>
+      <h1>Olá, {{ nome_usuario }}!</h1>
+      <p>Acompanhe sua agenda e os avisos dos seus apontamentos de {{ hoje|date:"F" }}.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="{{ inicio_agenda_url }}">Ver agenda</a>
+  </section>
+
+  {% if folgas_mes %}
+  <section class="inicio-card inicio-folgas" aria-labelledby="titulo-folgas">
+    <span class="inicio-etiqueta">Folgas e feriados · {{ hoje|date:"F" }}</span>
+    <h2 id="titulo-folgas">Sua agenda tem {{ folgas_mes|length }} folga{{ folgas_mes|length|pluralize }} / feriado{{ folgas_mes|length|pluralize }} neste mês</h2>
+    <ul>
+      {% for folga in folgas_mes %}
+      <li><strong>{{ folga.data_inicio|date:"d/m/Y" }}{% if folga.data_fim != folga.data_inicio %} a {{ folga.data_fim|date:"d/m/Y" }}{% endif %}</strong> — {{ folga.descricao }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if dias_sem_apontamento %}
+  <section class="inicio-card inicio-pendencias" aria-labelledby="titulo-pendencias">
+    <span class="inicio-etiqueta">Pendências do mês · {{ hoje|date:"F" }}</span>
+    <h2 id="titulo-pendencias">Atenção aos apontamentos</h2>
+    <p>Você possui {{ dias_sem_apontamento|length }} {% if dias_sem_apontamento|length == 1 %}dia útil{% else %}dias úteis{% endif %} neste mês sem apontamento registrado:</p>
+    <div class="inicio-datas">{% for dia in dias_sem_apontamento %}<span>{{ dia|date:"d/m" }}</span> {% endfor %}</div>
+    <p class="inicio-nota">Consideramos os dias de segunda a sexta anteriores a hoje, exceto suas folgas e feriados cadastrados.</p>
+    <a class="btn btn-ghost btn-sm" href="{% url 'horas:timer' %}">Registrar apontamento</a>
+  </section>
+  {% else %}
+  <section class="inicio-card inicio-em-dia">
+    <span class="inicio-etiqueta">Apontamentos · {{ hoje|date:"F" }}</span>
+    <h2>Seus apontamentos estão em dia!</h2>
+    <p>Não há dias úteis anteriores a hoje sem apontamento neste mês.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

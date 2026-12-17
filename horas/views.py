@@ -1844,7 +1844,7 @@ class RequiredPasswordLoginView(LoginView):
         profile, _ = UserProfile.objects.get_or_create(user=self.request.user)
         if profile.must_change_password:
             return reverse('password_change_required')
-        return super().get_success_url()
+        return reverse('horas:inicio')
 
 
 class RequiredPasswordChangeView(AuthenticatedViewMixin, TemplateView):
@@ -2015,7 +2015,40 @@ class PainelSolicitacaoView(AuthenticatedViewMixin, SidebarContextMixin, Templat
 
 
 class DashboardView(AuthenticatedViewMixin, RedirectView):
-    pattern_name = 'horas:timer'
+    pattern_name = 'horas:inicio'
+
+
+class InicioView(AuthenticatedViewMixin, SidebarContextMixin, TemplateView):
+    template_name = 'horas/inicio.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        agora = timezone.now()
+        hoje = timezone.localtime(agora).date() if timezone.is_aware(agora) else agora.date()
+        inicio, fim = _month_bounds(hoje)
+        folgas = list(_base_folga_feriado_queryset().filter(
+            Q(user=self.request.user) | Q(abrangencia_todos=True),
+            data_inicio__lte=fim, data_fim__gte=inicio,
+        ).order_by('data_inicio', 'data_fim', 'pk'))
+        dias_registrados = set(Registro.objects.filter(
+            user=self.request.user, data__gte=inicio, data__lt=hoje,
+        ).values_list('data', flat=True))
+        dias_sem_apontamento = []
+        dia = inicio
+        while dia < hoje:
+            if (dia.weekday() < 5 and dia not in dias_registrados
+                    and not any(f.data_inicio <= dia <= f.data_fim for f in folgas)):
+                dias_sem_apontamento.append(dia)
+            dia += timedelta(days=1)
+        context.update({
+            'section': 'inicio',
+            'hoje': hoje,
+            'nome_usuario': self.request.user.get_full_name() or self.request.user.username,
+            'folgas_mes': folgas,
+            'dias_sem_apontamento': dias_sem_apontamento,
+            'inicio_agenda_url': _build_agenda_url(inicio, [self.request.user]),
+        })
+        return context
 
 
 class AgendaView(AuthenticatedViewMixin, SidebarContextMixin, TemplateView):
